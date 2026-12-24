@@ -1,17 +1,31 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, ChevronDown, CircleHelp, Copy, Dices, Plus, ShieldCheck, Sparkles, Ticket, Trash2, Trophy, Users } from 'lucide-react'
+
+import {
+  adminLoginAction,
+  adminLogoutAction,
+  adminSessionAction,
+  deleteEntryAction,
+  getEntriesAction,
+  submitEntryAction,
+  togglePaidAction,
+} from '@/app/actions'
+import type { Entry } from '@/app/actions'
 
 type Game = number[]
 
-const demoEntries = [
-  { name: 'Mariana Costa', initials: 'MC', games: [[4, 12, 23, 31, 44, 58], [7, 16, 28, 35, 49, 53]], paid: false },
-  { name: 'Rafael Mendes', initials: 'RM', games: [[2, 15, 19, 33, 46, 60]], paid: true },
-  { name: 'Camila Oliveira', initials: 'CO', games: [[8, 14, 27, 36, 41, 55], [3, 11, 25, 39, 48, 57], [1, 18, 22, 34, 43, 59]], paid: false },
-]
-
 const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+function initialsOf(name: string) {
+  return name
+    .split(' ')
+    .map((part) => part.charAt(0))
+    .join('')
+    .toUpperCase()
+    .slice(0, 2)
+}
 
 export default function Home() {
   const [isAdmin, setIsAdmin] = useState(false)
@@ -50,11 +64,22 @@ export default function Home() {
     setSaved(false)
   }
 
-  function submitEntry() {
+  async function submitEntry() {
     if (!name.trim() || !phone.trim()) { setNotice('Preencha seu nome e WhatsApp para continuar.'); return }
     if (games.some((game) => game.length !== 6)) { setNotice('Complete 6 números em cada jogo antes de confirmar.'); return }
-    setSaved(true)
-    setNotice('Palpite registrado neste protótipo!')
+    setNotice('')
+    const result = await submitEntryAction({ name, phone, games })
+    if (result.ok) {
+      setSaved(true)
+      setNotice('Palpite registrado')
+      setName('')
+      setPhone('')
+      setGames([[]])
+      setGameCount(1)
+      setActiveGame(0)
+    } else {
+      setNotice(result.error || 'Não foi possível registrar. Tente novamente.')
+    }
   }
 
   return (
@@ -110,11 +135,157 @@ export default function Home() {
 }
 
 function AdminView({ onBack }: { onBack: () => void }) {
+  const [auth, setAuth] = useState<'checking' | 'authed' | 'none'>('checking')
   const [filter, setFilter] = useState<'todos' | 'pendente' | 'confirmado'>('todos')
-  const [entries, setEntries] = useState(demoEntries)
+  const [entries, setEntries] = useState<Entry[]>([])
+  const [adminPassword, setAdminPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [notice, setNotice] = useState('')
   const [copied, setCopied] = useState(false)
+
   const allGames = entries.reduce((total, entry) => total + entry.games.length, 0)
   const total = allGames * 6
   const shownEntries = entries.filter((entry) => filter === 'todos' || (filter === 'confirmado' ? entry.paid : !entry.paid))
-  return <section className="admin-shell"><div className="admin-top"><button className="back-link" onClick={onBack}><ArrowLeft size={16} /> Voltar ao bolão</button><span className="admin-badge"><ShieldCheck size={14} /> VISÃO DO ORGANIZADOR</span></div><div className="admin-heading"><div><span className="step-label">PAINEL DO BOLÃO</span><h1>Oi, organizador<span>.</span></h1><p>Acompanhe os palpites e organize tudo em um só lugar.</p></div><button className="share-admin" onClick={() => { void navigator.clipboard?.writeText(window.location.href); setCopied(true) }}><Copy size={15} /> {copied ? 'Link copiado' : 'Convidar pessoas'}</button></div><div className="stats-grid"><div className="stat-card"><span>PARTICIPANTES</span><strong>{entries.length.toString().padStart(2, '0')}</strong><small><Users size={13} /> neste bolão</small></div><div className="stat-card"><span>JOGOS MARCADOS</span><strong>{allGames.toString().padStart(2, '0')}</strong><small><Ticket size={13} /> combinações</small></div><div className="stat-card total-stat"><span>VALOR ESTIMADO</span><strong>{money(total)}</strong><small><CircleHelp size={13} /> {money(6)} por jogo</small></div></div><section className="entries-panel panel"><div className="entries-head"><div><span className="step-label">PALPITES</span><h2>Participantes</h2></div><div className="filter-tabs">{(['todos', 'pendente', 'confirmado'] as const).map((item) => <button key={item} onClick={() => setFilter(item)} className={filter === item ? 'filter-tab active' : 'filter-tab'}>{item === 'todos' ? 'Todos' : item === 'pendente' ? 'Pendente' : 'Confirmado'}</button>)}</div></div><div className="entry-list">{shownEntries.map((entry) => <article className="entry" key={entry.name}><div className="entry-person"><span className="avatar">{entry.initials}</span><span><strong>{entry.name}</strong><small>{entry.games.length} {entry.games.length === 1 ? 'jogo' : 'jogos'} · {money(entry.games.length * 6)}</small></span></div><div className="entry-games">{entry.games.map((game, i) => <div className="entry-game" key={i}><span className="game-number">J{i + 1}</span>{game.map((number) => <b key={number}>{String(number).padStart(2, '0')}</b>)}</div>)}</div><div className="entry-actions"><span className={entry.paid ? 'status confirmed' : 'status pending'}><i />{entry.paid ? 'Confirmado' : 'Pendente'}</span><button aria-label={`Alternar status de ${entry.name}`} onClick={() => setEntries((current) => current.map((person) => person.name === entry.name ? { ...person, paid: !person.paid } : person))}><Check size={15} /></button><button aria-label={`Remover ${entry.name}`} onClick={() => setEntries((current) => current.filter((person) => person.name !== entry.name))}><Trash2 size={15} /></button></div></article>)}</div><div className="admin-footnote"><CircleHelp size={15} /> Status apenas para organização. Nenhum pagamento é processado pelo site.</div></section><div className="admin-tip"><div className="tip-icon"><Sparkles size={17} /></div><p><strong>Dica de organizador</strong><br />Compartilhe o link do bolão com a turma. Cada pessoa marca os próprios números e você acompanha tudo por aqui.</p><ArrowDown size={16} /></div><footer className="site-footer"><span>Feito pra sonhar junto <span className="footer-star">✳</span></span><span>Este site não realiza apostas nem pagamentos.</span></footer></section>
+
+  useEffect(() => {
+    void checkSession()
+  }, [])
+
+  async function checkSession() {
+    const { ok } = await adminSessionAction()
+    setAuth(ok ? 'authed' : 'none')
+  }
+
+  async function loadEntries() {
+    setLoading(true)
+    const res = await getEntriesAction()
+    setLoading(false)
+    if (res.ok) {
+      setEntries(res.entries ?? [])
+    } else {
+      setNotice(res.error === 'unauthorized' ? 'Sessão expirada. Faça login novamente.' : 'Não foi possível carregar os palpites.')
+      if (res.error === 'unauthorized') setAuth('none')
+    }
+  }
+
+  useEffect(() => {
+    if (auth === 'authed') void loadEntries()
+  }, [auth])
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const res = await adminLoginAction(adminPassword)
+    if (res.ok) {
+      setNotice('')
+      setAuth('authed')
+    } else {
+      setNotice('Senha incorreta. Tente novamente.')
+    }
+  }
+
+  async function handleLogout() {
+    await adminLogoutAction()
+    setAuth('none')
+    setEntries([])
+    setNotice('')
+  }
+
+  async function handleTogglePaid(id: string, paid: boolean) {
+    const res = await togglePaidAction(id, paid)
+    if (!res.ok) {
+      setNotice(res.error === 'unauthorized' ? 'Sessão expirada. Faça login novamente.' : 'Não foi possível atualizar o status.')
+      if (res.error === 'unauthorized') setAuth('none')
+    } else {
+      void loadEntries()
+    }
+  }
+
+  async function handleDelete(id: string) {
+    if (!window.confirm('Remover este palpite?')) return
+    const res = await deleteEntryAction(id)
+    if (!res.ok) {
+      setNotice(res.error === 'unauthorized' ? 'Sessão expirada. Faça login novamente.' : 'Não foi possível remover o palpite.')
+      if (res.error === 'unauthorized') setAuth('none')
+    } else {
+      void loadEntries()
+    }
+  }
+
+  if (auth === 'checking') {
+    return <section className="admin-shell"><div className="admin-top"><button className="back-link" onClick={onBack}><ArrowLeft size={16} /> Voltar ao bolão</button></div><div className="admin-heading"><div><span className="step-label">PAINEL DO BOLÃO</span><h1>Oi, organizador<span>.</span></h1><p>Acompanhe os palpites e organize tudo em um só lugar.</p></div></div><section className="entries-panel panel"><div className="entries-head"><div><span className="step-label">PALPITES</span><h2>Participantes</h2></div></div><div className="entry-list"><p style={{ color: '#718077', fontSize: '12px', padding: '20px 0' }}>Verificando sessão do organizador…</p></div></section></section>
+  }
+
+  if (auth === 'none') {
+    return (
+      <section className="admin-shell">
+        <div className="admin-top"><button className="back-link" onClick={onBack}><ArrowLeft size={16} /> Voltar ao bolão</button></div>
+        <div className="admin-heading"><div><span className="step-label">PAINEL DO BOLÃO</span><h1>Oi, organizador<span>.</span></h1><p>Acompanhe os palpites e organize tudo em um só lugar.</p></div></div>
+        <section className="entries-panel panel">
+          <div className="entries-head"><div><span className="step-label">ACESSO</span><h2>Login do organizador</h2></div></div>
+          <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 8 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '10px', fontWeight: 700, color: '#42584b' }}>Senha de acesso<input style={{ width: '100%', height: '43px', padding: '0 11px', color: '#203a2b', background: '#fbfcfa', border: '1px solid #e2e9e2', borderRadius: '8px', fontSize: '14px' }} value={adminPassword} onChange={(event) => setAdminPassword(event.target.value)} type="password" autoComplete="current-password" /></label>
+            <button className="submit-button" type="submit">Entrar</button>
+          </form>
+          {notice && <p className="form-notice" role="status">{notice}</p>}
+        </section>
+      </section>
+    )
+  }
+
+  return (
+    <section className="admin-shell">
+      <div className="admin-top">
+        <button className="back-link" onClick={onBack}><ArrowLeft size={16} /> Voltar ao bolão</button>
+        <button className="back-link" onClick={handleLogout}>Sair</button>
+        <span className="admin-badge"><ShieldCheck size={14} /> VISÃO DO ORGANIZADOR</span>
+      </div>
+      <div className="admin-heading">
+        <div>
+          <span className="step-label">PAINEL DO BOLÃO</span>
+          <h1>Oi, organizador<span>.</span></h1>
+          <p>Acompanhe os palpites e organize tudo em um só lugar.</p>
+        </div>
+        <button className="share-admin" onClick={() => { void navigator.clipboard?.writeText(window.location.href); setCopied(true) }}><Copy size={15} /> {copied ? 'Link copiado' : 'Convidar pessoas'}</button>
+      </div>
+      <div className="stats-grid">
+        <div className="stat-card"><span>PARTICIPANTES</span><strong>{entries.length.toString().padStart(2, '0')}</strong><small><Users size={13} /> neste bolão</small></div>
+        <div className="stat-card"><span>JOGOS MARCADOS</span><strong>{allGames.toString().padStart(2, '0')}</strong><small><Ticket size={13} /> combinações</small></div>
+        <div className="stat-card total-stat"><span>VALOR ESTIMADO</span><strong>{money(total)}</strong><small><CircleHelp size={13} /> {money(6)} por jogo</small></div>
+      </div>
+      <section className="entries-panel panel">
+        <div className="entries-head">
+          <div><span className="step-label">PALPITES</span><h2>Participantes</h2></div>
+          <div className="filter-tabs">{(['todos', 'pendente', 'confirmado'] as const).map((item) => <button key={item} onClick={() => setFilter(item)} className={filter === item ? 'filter-tab active' : 'filter-tab'}>{item === 'todos' ? 'Todos' : item === 'pendente' ? 'Pendente' : 'Confirmado'}</button>)}</div>
+        </div>
+        {loading && <p style={{ color: '#718077', fontSize: '12px', padding: '16px 0' }}>Carregando palpites…</p>}
+        <div className="entry-list">
+          {shownEntries.map((entry) => (
+            <article className="entry" key={entry.id}>
+              <div className="entry-person">
+                <span className="avatar">{initialsOf(entry.name)}</span>
+                <span>
+                  <strong>{entry.name}</strong>
+                  <small>{entry.phone} · {entry.games.length} {entry.games.length === 1 ? 'jogo' : 'jogos'} · {money(entry.games.length * 6)}</small>
+                </span>
+              </div>
+              <div className="entry-games">
+                {entry.games.map((game, i) => (
+                  <div className="entry-game" key={i}><span className="game-number">J{i + 1}</span>{game.map((number) => <b key={number}>{String(number).padStart(2, '0')}</b>)}</div>
+                ))}
+              </div>
+              <div className="entry-actions">
+                <span className={entry.paid ? 'status confirmed' : 'status pending'}><i />{entry.paid ? 'Confirmado' : 'Pendente'}</span>
+                <button aria-label={`Alternar status de ${entry.name}`} onClick={() => handleTogglePaid(entry.id, !entry.paid)}><Check size={15} /></button>
+                <button aria-label={`Remover ${entry.name}`} onClick={() => handleDelete(entry.id)}><Trash2 size={15} /></button>
+              </div>
+            </article>
+          ))}
+        </div>
+        {notice && <p className="form-notice" role="status">{notice}</p>}
+        <div className="admin-footnote"><CircleHelp size={15} /> Status apenas para organização. Nenhum pagamento é processado pelo site.</div>
+      </section>
+      <div className="admin-tip"><div className="tip-icon"><Sparkles size={17} /></div><p><strong>Dica de organizador</strong><br />Compartilhe o link do bolão com a turma. Cada pessoa marca os próprios números e você acompanha tudo por aqui.</p><ArrowDown size={16} /></div>
+      <footer className="site-footer"><span>Feito pra sonhar junto <span className="footer-star">✳</span></span><span>Este site não realiza apostas nem pagamentos.</span></footer>
+    </section>
+  )
 }
