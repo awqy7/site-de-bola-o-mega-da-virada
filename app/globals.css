@@ -109,9 +109,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid #9bc9aa; outline-
 .selected-preview>span:not(.empty-selection) { width: 25px; height: 25px; display: grid; place-items: center; color: var(--pine); background: #e8f3e9; border-radius: 50%; font-size: 9px; font-weight: 800; }
 .empty-selection { color: #9aa69d; font-size: 10px; }
 .selection-count { color: #819086; font-size: 10px; font-weight: 700; }
-.price-note { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 10px 11px; color: #62746a; background: #f5f8f4; border-radius: 8px; font-size: 10px; }
+.price-note { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 10px 11px; color: #62746a; background: #f5f8f4; border-radius: 8px; font-size: 14px; line-height: 1.5; }
 .price-note svg { flex: 0 0 auto; color: #638a6c; }
 .price-note b { color: #355c43; }
+.caixa-rules { margin-top: 10px; overflow: hidden; background: #fbfcfa; border: 1px solid #e3ebe3; border-radius: 9px; }
+.caixa-rules summary { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 11px; color: #315d40; cursor: pointer; font-size: 14px; font-weight: 750; list-style: none; }
+.caixa-rules summary::-webkit-details-marker { display: none; }
+.caixa-rules summary svg:last-child { margin-left: auto; transition: transform .15s; }
+.caixa-rules[open] summary svg:last-child { transform: rotate(180deg); }
+.caixa-rules-body { display: flex; flex-direction: column; gap: 8px; padding: 0 11px 12px; }
+.caixa-rules-body p { margin: 0; color: #5f7065; font-size: 14px; line-height: 1.5; }
+.caixa-rules-body p b { color: #315d40; }
+.caixa-rules-body a { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: #176b49; font-size: 14px; font-weight: 750; text-decoration: none; }
+.caixa-rules-body small { color: #738278; font-size: 14px; line-height: 1.5; }
 .summary-column { display: flex; flex-direction: column; gap: 12px; }
 .summary-card { padding: 20px; }
 .summary-card h3 { margin: 2px 0 2px; font-size: 19px; letter-spacing: -.5px; }
@@ -274,4 +284,49 @@ button:focus-visible, input:focus-visible { outline: 3px solid #9bc9aa; outline-
   .number-ball { font-size: 9px; }
   .entry-actions { gap: 3px; }
   .status { padding: 5px; font-size: 7px; }
+}
+
+/* A participant only needs to enter a name and choose six numbers. */
+body:has(.builder) .page-shell { max-width: 720px; padding-top: 24px; }
+body:has(.builder) .hero,
+body:has(.builder) .count-row,
+body:has(.builder) .game-tabs,
+body:has(.builder) .price-chip,
+body:has(.builder) .price-note,
+body:has(.builder) .caixa-rules,
+body:has(.builder) .summary-card > .step-label,
+body:has(.builder) .summary-card > p:not(.form-notice),
+body:has(.builder) .summary-card label[for="participant-phone"],
+body:has(.builder) #participant-phone,
+body:has(.builder) .summary-total,
+body:has(.builder) .privacy-note,
+body:has(.builder) .how-card,
+body:has(.builder) .share-link,
+body:has(.builder) .site-footer,
+body:has(.builder) .mobile-bottom { display: none; }
+body:has(.builder) .content-grid { display: flex; flex-direction: column; gap: 14px; margin-top: 0; }
+body:has(.builder) .builder,
+body:has(.builder) .summary-card { width: 100%; padding: 22px; border-radius: 18px; }
+body:has(.builder) .section-heading h2 { font-size: 28px; }
+body:has(.builder) .pick-instruction { margin: 20px 0 16px; font-size: 17px; }
+body:has(.builder) .pick-instruction button { min-height: 44px; font-size: 15px; }
+body:has(.builder) .number-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+body:has(.builder) .number-ball { min-height: 48px; font-size: 20px; font-weight: 800; }
+body:has(.builder) .selection-footer { min-height: 50px; margin-top: 14px; }
+body:has(.builder) .selected-preview { gap: 8px; }
+body:has(.builder) .selected-preview > span:not(.empty-selection) { width: 38px; height: 38px; font-size: 15px; }
+body:has(.builder) .selection-count { font-size: 16px; }
+body:has(.builder) .summary-column { width: 100%; }
+body:has(.builder) .summary-card h3 { margin-bottom: 10px; font-size: 22px; }
+body:has(.builder) .summary-card label { margin: 0 0 8px; font-size: 17px; }
+body:has(.builder) .summary-card input { height: 58px; font-size: 20px; }
+body:has(.builder) .summary-card input::placeholder { font-size: 17px; }
+body:has(.builder) .submit-button { min-height: 58px; margin-top: 16px; font-size: 18px; }
+body:has(.builder) .form-notice { font-size: 16px !important; }
+@media (max-width: 720px) {
+  body:has(.builder) .page-shell { padding: 18px 14px 30px; }
+  body:has(.builder) .builder,
+  body:has(.builder) .summary-card { padding: 19px 16px; }
+  body:has(.builder) .number-grid { gap: 8px; }
+  body:has(.builder) .number-ball { min-height: 48px; font-size: 19px; }
 }
