@@ -109,9 +109,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid #9bc9aa; outline-
 .selected-preview>span:not(.empty-selection) { width: 25px; height: 25px; display: grid; place-items: center; color: var(--pine); background: #e8f3e9; border-radius: 50%; font-size: 9px; font-weight: 800; }
 .empty-selection { color: #9aa69d; font-size: 10px; }
 .selection-count { color: #819086; font-size: 10px; font-weight: 700; }
-.price-note { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 10px 11px; color: #62746a; background: #f5f8f4; border-radius: 8px; font-size: 10px; }
+.price-note { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 10px 11px; color: #62746a; background: #f5f8f4; border-radius: 8px; font-size: 14px; line-height: 1.5; }
 .price-note svg { flex: 0 0 auto; color: #638a6c; }
 .price-note b { color: #355c43; }
+.caixa-rules { margin-top: 10px; overflow: hidden; background: #fbfcfa; border: 1px solid #e3ebe3; border-radius: 9px; }
+.caixa-rules summary { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 11px; color: #315d40; cursor: pointer; font-size: 14px; font-weight: 750; list-style: none; }
+.caixa-rules summary::-webkit-details-marker { display: none; }
+.caixa-rules summary svg:last-child { margin-left: auto; transition: transform .15s; }
+.caixa-rules[open] summary svg:last-child { transform: rotate(180deg); }
+.caixa-rules-body { display: flex; flex-direction: column; gap: 8px; padding: 0 11px 12px; }
+.caixa-rules-body p { margin: 0; color: #5f7065; font-size: 14px; line-height: 1.5; }
+.caixa-rules-body p b { color: #315d40; }
+.caixa-rules-body a { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: #176b49; font-size: 14px; font-weight: 750; text-decoration: none; }
+.caixa-rules-body small { color: #738278; font-size: 14px; line-height: 1.5; }
 .summary-column { display: flex; flex-direction: column; gap: 12px; }
 .summary-card { padding: 20px; }
 .summary-card h3 { margin: 2px 0 2px; font-size: 19px; letter-spacing: -.5px; }
